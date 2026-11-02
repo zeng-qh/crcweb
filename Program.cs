@@ -95,6 +95,7 @@ app.MapPost("/api/checksum", (ChecksumRequest req) =>
         var resp = new ChecksumResponse(
             Checksums.ToHex2(Checksums.Sum8(data)),
             Checksums.ToHex2(Checksums.Sum8High(data)),
+            Checksums.ToHex2(Checksums.Sum8Inv(data)),
             Checksums.ToHex2(Checksums.Bcc(data)),
             Checksums.ToHex2(Checksums.Lrc(data)));
         return Results.Ok(resp);
@@ -106,8 +107,8 @@ app.MapPost("/api/checksum", (ChecksumRequest req) =>
 })
 .WithTags("特殊校验")
 .WithSummary("计算累加和 SUM、异或 BCC、纵向冗余 LRC")
-.WithDescription("一次返回四项特殊校验结果（两位大写十六进制）：sum=累加和低 8 位、" +
-                 "sumHigh=累加和高 8 位、bcc=逐字节异或、lrc=MODBUS ASCII 二补码。数据非法时返回 400。")
+.WithDescription("一次返回五项特殊校验结果（两位大写十六进制）：sum=累加和低 8 位、" +
+                 "sumHigh=累加和高 8 位、sumInv=累加和取反（~SUM）、bcc=逐字节异或、lrc=MODBUS ASCII 二补码。数据非法时返回 400。")
 .Produces<ChecksumResponse>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status400BadRequest);
 
@@ -149,9 +150,10 @@ public record ChecksumRequest(string InputType, string Data);
 /// <summary>特殊校验结果（均为两位大写十六进制）</summary>
 /// <param name="Sum">累加和 SUM（低 8 位）</param>
 /// <param name="SumHigh">累加和 SUM（高 8 位）</param>
+/// <param name="SumInv">累加和 SUM 取反（~SUM，低 8 位按位取反）</param>
 /// <param name="Bcc">逐字节异或校验 BCC</param>
 /// <param name="Lrc">纵向冗余校验 LRC（二补码，MODBUS ASCII 兼容）</param>
-public record ChecksumResponse(string Sum, string SumHigh, string Bcc, string Lrc);
+public record ChecksumResponse(string Sum, string SumHigh, string SumInv, string Bcc, string Lrc);
 
 // ---------- 解析辅助 ----------
 static class HexHelper

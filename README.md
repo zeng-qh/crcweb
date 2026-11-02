@@ -22,6 +22,7 @@
 |---|---|
 | 累加和 SUM（低 8 位） | 所有字节相加取低 8 位 |
 | 累加和 SUM（高 8 位） | `(SUM >> 8) & 0xFF`，双字节累加和先发高字节场景 |
+| 累加和 SUM（取反 ~） | `~SUM & 0xFF`，累加和低 8 位按位取反 |
 | 异或校验 BCC | 所有字节逐一异或（初始 0） |
 | 纵向冗余 LRC | `(0x100 − SUM) & 0xFF`，MODBUS ASCII 协议用法 |
 
@@ -139,7 +140,7 @@ CrcWeb/
 ├─ Checksums.cs         # SUM / BCC / LRC 特殊校验引擎
 └─ wwwroot/
    ├─ index.html        # 页面（分栏布局）
-   ├─ favicon.svg       # 页面图标（玫红显示器 + 浅蓝圆底 + 柱状图融合版）
+   ├─ favicon.ico       # 页面图标（Q 版显示器吉祥物，AI 生成，内含 16~256 多尺寸位图）
    ├─ style.css         # 组件样式 + 分栏布局 + 响应式 + Toast
    └─ app.js            # 实时计算、模糊查询、整帧复制、Toast、模型表渲染
 ```

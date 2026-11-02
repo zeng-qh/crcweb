@@ -17,6 +17,12 @@ public static class Checksums
     /// </summary>
     public static byte Sum8High(byte[] data) => (byte)((SumTotal(data) >> 8) & 0xFF);
 
+    /// <summary>
+    /// 累加和 SUM 取反：对 SUM 低 8 位按位取反，即 ~SUM &amp; 0xFF。
+    /// 部分协议要求校验字节为「累加和的反码」。
+    /// </summary>
+    public static byte Sum8Inv(byte[] data) => (byte)(~Sum8(data) & 0xFF);
+
     /// <summary>数据流所有字节之和（完整值）。</summary>
     private static uint SumTotal(byte[] data)
     {

@@ -44,10 +44,10 @@ async function init() {
     ['refin', 'refout'].forEach(id =>
         $(id).addEventListener('change', compute));
     // 特殊校验复选框：默认全部勾选（init 末尾 compute() 会触发首轮填充）
-    ['ck-sum', 'ck-sumh', 'ck-bcc', 'ck-lrc'].forEach(id => {
+    ['ck-sum', 'ck-sumh', 'ck-suminv', 'ck-bcc', 'ck-lrc'].forEach(id => {
         $(id).checked = true;
     });
-    ['ck-sum', 'ck-sumh', 'ck-bcc', 'ck-lrc'].forEach(id =>
+    ['ck-sum', 'ck-sumh', 'ck-suminv', 'ck-bcc', 'ck-lrc'].forEach(id =>
         $(id).addEventListener('change', compute));
     document.querySelectorAll('input[name="inputType"]')
         .forEach(r => r.addEventListener('change', onInputTypeChange));
@@ -360,13 +360,14 @@ function setSpecialVal(td, value) {
     }
 }
 
-// 特殊校验（SUM/BCC/LRC）：表格形式，勾选「启用」后结果填入对应行
+// 特殊校验（SUM/取反/BCC/LRC）：表格形式，勾选「启用」后结果填入对应行
 async function computeSpecial() {
     const anyOn = $('ck-sum').checked || $('ck-sumh').checked ||
-        $('ck-bcc').checked || $('ck-lrc').checked;
+        $('ck-suminv').checked || $('ck-bcc').checked || $('ck-lrc').checked;
     const blank = () => {
         setSpecialVal($('sum'), null);
         setSpecialVal($('sumh'), null);
+        setSpecialVal($('suminv'), null);
         setSpecialVal($('bcc'), null);
         setSpecialVal($('lrc'), null);
     };
@@ -383,6 +384,7 @@ async function computeSpecial() {
         if (!res.ok) { blank(); return; }
         setSpecialVal($('sum'), $('ck-sum').checked ? body.sum : null);
         setSpecialVal($('sumh'), $('ck-sumh').checked ? body.sumHigh : null);
+        setSpecialVal($('suminv'), $('ck-suminv').checked ? body.sumInv : null);
         setSpecialVal($('bcc'), $('ck-bcc').checked ? body.bcc : null);
         setSpecialVal($('lrc'), $('ck-lrc').checked ? body.lrc : null);
     } catch {

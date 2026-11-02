@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CRC（循环冗余校验）在线计算</title>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="stylesheet" href="style.css" />
 </head>
 
@@ -114,6 +114,12 @@
                                     <td>累加和 SUM（高 8 位）</td>
                                     <td class="rule">(SUM &gt;&gt; 8) &amp; 0xFF，双字节场景先发高字节</td>
                                     <td id="sumh" class="mono special-val val-empty">—</td>
+                                </tr>
+                                <tr>
+                                    <td class="ck-cell"><input type="checkbox" id="ck-suminv" checked aria-label="启用累加和 SUM 取反校验" /></td>
+                                    <td>累加和 SUM（取反 ~）</td>
+                                    <td class="rule">~SUM &amp; 0xFF，累加和低 8 位按位取反</td>
+                                    <td id="suminv" class="mono special-val val-empty">—</td>
                                 </tr>
                                 <tr>
                                     <td class="ck-cell"><input type="checkbox" id="ck-bcc" checked aria-label="启用异或校验 BCC" /></td>
