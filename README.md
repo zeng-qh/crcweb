@@ -46,7 +46,7 @@ dotnet run --urls "http://localhost:5173"
 
 ## Docker 部署（飞牛 fnOS / 树莓派）
 
-镜像基于官方 `mcr.microsoft.com/dotnet/aspnet:10.0` 多架构基础镜像，同时支持 **linux/amd64 与 linux/arm64**，可直接跑在树莓派 4B（arm64）的飞牛 OS 上。
+镜像基于官方 `mcr.microsoft.com/dotnet/aspnet:10.0-alpine-composite` 多架构复合运行时（runtime+aspnet 预合并，无 ICU，依赖项目开启的 InvariantGlobalization），压缩后约 45 MB/架构，同时支持 **linux/amd64 与 linux/arm64**，可直接跑在树莓派 4B（arm64）的飞牛 OS 上。
 
 ### 项目部署文件
 
@@ -131,7 +131,7 @@ services:
 CrcWeb/
 ├─ CrcWeb.csproj        # net10.0 Web SDK 项目（引用 Swashbuckle.AspNetCore，生成 XML 注释）
 ├─ Program.cs           # Minimal API 路由 + 静态文件回退（监听地址交给 launchSettings/环境变量）
-├─ Dockerfile           # 多阶段构建（sdk:10.0 → aspnet:10.0，amd64/arm64）
+├─ Dockerfile           # 多阶段构建（sdk:10.0 → aspnet:10.0-alpine-composite，amd64/arm64）
 ├─ docker-compose.yml   # 一键部署编排（端口 5173:8080）
 ├─ .dockerignore        # 构建上下文排除项
 ├─ .github/workflows/docker-image.yml  # CI：构建 amd64+arm64 镜像发布 GHCR

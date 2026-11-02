@@ -10,8 +10,10 @@ RUN dotnet restore
 COPY . .
 RUN dotnet publish -c Release -o /app/publish --no-restore
 
-# ---------- 运行阶段：精简运行时镜像（官方多架构，含 linux/arm64，适配树莓派） ----------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+# ---------- 运行阶段：Alpine 复合运行时镜像（官方多架构，含 linux/arm64，适配树莓派） ----------
+# composite：runtime+aspnet 预合并，压缩后约 45MB/架构（Debian 版约 110MB）；
+# 不含 ICU，依赖项目已开启的 InvariantGlobalization=true（无区域格式化需求）
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine-composite AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 
