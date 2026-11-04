@@ -63,20 +63,59 @@ dotnet run --urls "http://localhost:5173"
 2. 推送到 `main` 分支或打 `v*` 标签即自动构建并发布到 GHCR（`ghcr.io/zeng-qh/crcweb:latest`），QEMU 交叉构建 arm64，**NAS 上无需装 .NET SDK**；
 3. 首次构建后在 GitHub 仓库 Packages 设置中把镜像改为 Public，或在 NAS 上 `docker login ghcr.io`。
 
-### 方式二：飞牛 fnOS 界面部署
+### 方式二：docker-compose 拉取 GHCR 镜像（无需 Watchtower，无需本地构建）
+
+不想在 NAS 上放源码、也不想跑 Watchtower：只需一个 compose 文件，镜像直接拉 GHCR，更新时手动执行一条命令。
+
+```yaml
+# /vol1/1000/docker/crcweb/docker-compose.yml
+services:
+  crcweb:
+    image: ghcr.io/zeng-qh/crcweb:latest    # 镜像已设为 Public，匿名可拉
+    container_name: crcweb
+    ports:
+      - "5173:8080"                          # 左侧宿主端口可改
+    restart: unless-stopped
+```
+
+**部署**——飞牛界面：Docker → Compose → 新建项目，粘贴以上内容启动即可；或 SSH：
+
+```bash
+mkdir -p /vol1/1000/docker/crcweb && cd /vol1/1000/docker/crcweb
+# 把上面的内容保存为 docker-compose.yml 后
+docker compose up -d
+```
+
+访问 `http://<NAS的IP>:5173`。
+
+**更新**（Actions 发布新版后，在 compose 目录手动执行；镜像无变化时 `up -d` 不会动容器）：
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+**可选：免 Watchtower 的定时自动更新**——用 NAS 自带 crontab 每天凌晨检查一次：
+
+```cron
+0 4 * * * cd /vol1/1000/docker/crcweb && docker compose pull --quiet && docker compose up -d
+```
+
+> cron 环境变量 PATH 可能不全，不生效时把 `docker` 换成 `which docker` 查到的绝对路径。
+
+### 方式三：飞牛 fnOS 界面部署（本地构建）
 
 1. 把整个 `CrcWeb` 目录上传到 NAS（如 `/vol1/1000/docker/crcweb`）；
 2. 打开飞牛 **Docker → Compose**，选择「新建项目」，路径指向 `docker-compose.yml`（默认 `build: .` 本地构建）；
 3. 启动后访问 `http://<NAS的IP>:5173`。
 
-### 方式三：SSH 命令行
+### 方式四：SSH 命令行（本地构建）
 
 ```bash
 cd /path/to/CrcWeb
 docker compose up -d --build      # 或 docker-compose up -d --build
 ```
 
-若用 GHCR 镜像，改 compose 中 `image:` 行后 `docker compose pull && docker compose up -d`，或直接：
+若不想本地构建，直接用**方式二**的 compose 拉取镜像；本地构建场景想改用 GHCR 镜像，把 compose 中 `build:` 换成 `image: ghcr.io/zeng-qh/crcweb:latest` 后 `docker compose pull && docker compose up -d`，或直接：
 
 ```bash
 docker run -d --name crcweb --restart unless-stopped -p 5173:8080 ghcr.io/zeng-qh/crcweb:latest
@@ -89,6 +128,8 @@ docker run -d --name crcweb --restart unless-stopped -p 5173:8080 ghcr.io/zeng-q
 - **更新**：重新构建镜像后 `docker compose up -d` 会自动重建容器。
 
 ### 自动更新（Watchtower，可选）
+
+> 不需要自动更新就用**方式二**的两条手动命令即可；想要「push 后 NAS 全自动跟进」才需要本节。
 
 配合 GitHub Actions 实现全自动发布：`git push` → Actions 构建镜像 → NAS 上 Watchtower 定时检查并自动更新容器。NAS 上的 compose 示例（crcweb 与 watchtower 同栈管理）：
 
