@@ -16,6 +16,9 @@ RUN dotnet publish -c Release -o /app/publish --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine-composite AS final
 WORKDIR /app
 COPY --from=build /app/publish .
+# 图标副本：放进飞牛「容器图标管家」等工具的约定扫描路径（/app/public），
+# 文件名含 favicon 关键词，工具的「容器自带」标签页可直接选作容器/桌面图标
+COPY --from=build /app/publish/wwwroot/favicon.ico /app/public/favicon.ico
 
 # 容器内监听 8080（非特权端口）；宿主端口由 -p / compose 映射决定
 ENV ASPNETCORE_URLS=http://+:8080 \
