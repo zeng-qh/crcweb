@@ -4,6 +4,39 @@ const $ = (id) => document.getElementById(id);
 
 let models = [];
 
+// ===== 校验方式记忆（localStorage）：模型 / 输入类型 / 特殊校验勾选 / 参数 / 数据 =====
+const PREFS_KEY = 'crcweb.prefs.v1';
+let prefsReady = false;   // init 恢复完成前不写入，避免恢复过程覆盖上次状态
+const CK_IDS = ['ck-sum', 'ck-sumh', 'ck-suminv', 'ck-bcc', 'ck-lrc'];
+
+function loadPrefs() {
+    try {
+        return JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+    } catch { return {}; }   // 存储不可用（隐私模式等）或数据损坏时按无记录处理
+}
+
+function savePrefs() {
+    if (!prefsReady) return;
+    try {
+        const prefs = {
+            model: currentModelName(),   // 按名称记忆：下拉索引随模型表变动会失效
+            inputType: currentInputType(),
+            data: $('data').value,
+            ck: {},
+            params: {
+                width: $('width').value,
+                poly: $('poly').value.trim(),
+                init: $('init').value.trim(),
+                xorout: $('xorout').value.trim(),
+                refin: $('refin').checked,
+                refout: $('refout').checked
+            }
+        };
+        CK_IDS.forEach(id => { prefs.ck[id] = $(id).checked; });
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch { /* 静默：记忆失败不影响计算功能 */ }
+}
+
 async function init() {
     try {
         const res = await fetch('/api/models');
@@ -43,25 +76,60 @@ async function init() {
         $(id).addEventListener('input', compute));
     ['refin', 'refout'].forEach(id =>
         $(id).addEventListener('change', compute));
-    // 特殊校验复选框：默认全部勾选（init 末尾 compute() 会触发首轮填充）
-    ['ck-sum', 'ck-sumh', 'ck-suminv', 'ck-bcc', 'ck-lrc'].forEach(id => {
-        $(id).checked = true;
-    });
-    ['ck-sum', 'ck-sumh', 'ck-suminv', 'ck-bcc', 'ck-lrc'].forEach(id =>
-        $(id).addEventListener('change', compute));
-    document.querySelectorAll('input[name="inputType"]')
-        .forEach(r => r.addEventListener('change', onInputTypeChange));
+    const prefs = loadPrefs();
 
-    // 默认选中 CRC-16/MODBUS（index 经查找）
-    const idx = models.findIndex(m => m.name === 'CRC-16/MODBUS');
+    // 特殊校验复选框：恢复上次勾选（无记录默认全部勾选）
+    CK_IDS.forEach(id => {
+        const saved = prefs.ck ? prefs.ck[id] : undefined;
+        $(id).checked = typeof saved === 'boolean' ? saved : true;
+        $(id).addEventListener('change', compute);
+        $(id).addEventListener('change', savePrefs);
+    });
+    document.querySelectorAll('input[name="inputType"]')
+        .forEach(r => {
+            r.addEventListener('change', onInputTypeChange);
+            r.addEventListener('change', savePrefs);
+        });
+    // 参数手动调整 / 输入数据变化也计入记忆（refin/refout 与参数微调均属于校验方式）
+    ['width', 'poly', 'init', 'xorout'].forEach(id =>
+        $(id).addEventListener('input', savePrefs));
+    ['refin', 'refout'].forEach(id =>
+        $(id).addEventListener('change', savePrefs));
+
+    // ---- 恢复上次的校验方式 ----
+    // 输入类型（程序化设置，不触发 change，不会误转数据内容）
+    if (prefs.inputType === 'hex' || prefs.inputType === 'ascii') {
+        const r = document.querySelector(`input[name="inputType"][value="${prefs.inputType}"]`);
+        if (r) r.checked = true;
+    }
+    // 输入数据：与输入类型配套恢复，页面回到上次离开时的状态
+    if (typeof prefs.data === 'string') $('data').value = prefs.data;
+
+    // 模型：按名称查找恢复（索引会随模型表变动失效），无记录默认 CRC-16/MODBUS
+    let idx = models.findIndex(m => m.name === 'CRC-16/MODBUS');
+    if (prefs.model) {
+        const byName = models.findIndex(m => m.name === prefs.model);
+        if (byName >= 0) idx = byName;
+    }
     if (idx >= 0) {
         sel.value = String(idx);
         onModelChange();
         $('model-search').value = models[idx].name;
     }
 
+    // 参数覆盖：恢复用户最后手动设定的参数（自定义模型 / 微调过的预设参数）
+    const p = prefs.params || {};
+    if (p.width !== undefined) $('width').value = p.width;
+    if (p.poly !== undefined) $('poly').value = p.poly;
+    if (p.init !== undefined) $('init').value = p.init;
+    if (p.xorout !== undefined) $('xorout').value = p.xorout;
+    if (typeof p.refin === 'boolean') $('refin').checked = p.refin;
+    if (typeof p.refout === 'boolean') $('refout').checked = p.refout;
+
     compute();
     initCopy();
+    // 恢复完成，此后用户操作才写入 localStorage
+    prefsReady = true;
 }
 
 // 一键复制（整帧 = 输入数据 + 校验值）：Hex 结果按钮 / 大小端徽章 / 特殊校验结果单元格
@@ -244,13 +312,17 @@ function buildSpecialFrame(value) {
 
 function onModelChange() {
     const m = models[Number($('model').value)];
-    if (!m || m.name === '自定义') return; // 自定义：保留手动输入
+    if (!m || m.name === '自定义') {
+        savePrefs();   // 自定义：保留手动输入，仅记忆选择
+        return;
+    }
     $('width').value = m.width;
     $('poly').value = m.polyHex;
     $('init').value = m.initHex;
     $('xorout').value = m.xorOutHex;
     $('refin').checked = m.refIn;
     $('refout').checked = m.refOut;
+    savePrefs();
     compute();
 }
 
@@ -295,6 +367,7 @@ function renderModelsTable() {
             const idx = models.indexOf(m);
             if (idx >= 0) $('model').value = String(idx);
             $('model-search').value = m.name;
+            savePrefs();
             compute();
             // 回填反馈：输入卡片闪一下 + 屏幕阅读器播报
             const inputCard = document.querySelector('.card');

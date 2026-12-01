@@ -8,6 +8,7 @@
 - **74 种标准参数模型**（4~32 位）：CRC-4/ITU、CRC-8 系列（SMBUS、MAXIM、ROHC、AUTOSAR、GSM-B、LTE 等 21 种）、CRC-16 系列（MODBUS、IBM、USB、X-25、KERMIT、PROFIBUS、CCITT-FALSE、XMODEM、DNP 等 29 种）、CRC-32 系列（ISO-HDLC、JAMCRC、MPEG-2、BZIP2、CKSUM、ISCSI、MEF 等 12 种）及 4~7 位模型，另支持**自定义**参数（WIDTH 1~32 / POLY / INIT / XOROUT / REFIN / REFOUT）。
 - **模糊查询组合框**：模型下拉支持关键字过滤（如 `modbus`、`x25`、`crc16modbus`），三级匹配（连续子串 > 忽略分隔符子串 > 子序列），支持键盘 ↑↓ / Enter / Esc。
 - **Hex / Ascii 输入切换**：切换时文本框内容自动互转（如 `1234` ↔ `31 32 33 34`），输入即实时计算。
+- **校验方式记忆**：所选模型、Hex/Ascii 模式、特殊校验勾选、CRC 参数与输入数据自动存入浏览器 localStorage，刷新或下次打开页面自动恢复上次状态。
 - **结果展示**：Hex、Bin，以及**大端 / 小端**两种字节序排列（方便直接粘贴进报文）。
 
 ### 整帧复制（面向串口调试）
